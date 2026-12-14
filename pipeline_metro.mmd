@@ -1,0 +1,60 @@
+%%metro title: Long-read SNV/Indel Neoantigen Prediction (pVACseq)
+%%metro mode: light
+%%metro theme: default
+%%metro legend: bl
+
+%%metro files: tvcf  | VCF | somatic_tumour_vcf | banner
+%%metro files: nvcf  | VCF | phased_normal_vcf | banner
+%%metro files: hgbam | BAM | haplotagged_tumour_bam | banner
+%%metro files: hla   | TXT | hla_la_bestguess | banner
+%%metro files: expr  | TSV | expression_matrix | banner
+
+%% Run modes (one line per way of launching main.nf)
+%%   base : --input --ref                -> pVACseq without expression annotation
+%%   expr : --input --ref --expression   -> pVACseq with gene expression annotation
+%%metro line: base | --input --ref (Neoantigen prediction) | #2d5ab4
+%%metro line: expr | --input --ref --expression (Neoantigen prediction with expression) | #77b42d
+
+graph LR
+
+subgraph inputs [Inputs]
+    tvcf
+    hgbam
+    nvcf
+    hla
+    expr
+end
+
+subgraph phasing [Tumour VCF Prep & Phasing]
+    regeno [bcftools PASS filter\n+ regenotype 0/1]
+    whatshap [WhatsHap\nhaplotagphase]
+
+    tvcf --> |base,expr| regeno
+    regeno --> |base,expr| whatshap
+    hgbam --> |base,expr| whatshap
+end
+
+subgraph annotating [Variant Annotation]
+    vep_t [VEP\nFrameshift + Wildtype]
+    gx [vcf-expression-annotator]
+    merge [GATK MergeVcfs\n+ SortVcf]
+    vep_p [VEP\nDownstream + Wildtype]
+
+    whatshap --> |base,expr| vep_t
+    vep_t --> |expr| gx
+    expr --> |expr| gx
+    whatshap --> |base,expr| merge
+    nvcf --> |base,expr| merge
+    merge --> |base,expr| vep_p
+end
+
+subgraph neoantigens [Neoantigen Prediction]
+    hlafmt [Format HLA alleles\n2-field]
+    pvacseq [pVACseq\nall algorithms]
+
+    hla --> |base,expr| hlafmt
+    vep_t --> |base| pvacseq
+    gx --> |expr| pvacseq
+    vep_p --> |base,expr| pvacseq
+    hlafmt --> |base,expr| pvacseq
+end
