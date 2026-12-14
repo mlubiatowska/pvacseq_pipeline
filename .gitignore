@@ -1,0 +1,28 @@
+# Nextflow
+work/
+results/
+.nextflow/
+.nextflow*
+.nextflow.log*
+timeline.html
+report.html
+trace.txt
+script_drafts
+
+# Logs
+*.log
+*.out
+*.err
+*.sh
+
+# Data
+test/
+tests/
+output/
+data/
+tmp/
+scratch/
+
+# OS
+.DS_Store
+*~
